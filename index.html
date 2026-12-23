@@ -148,7 +148,7 @@
     .list-title-wrap { display: flex; align-items: center; gap: 8px; }
     .list-title-wrap h2 { margin: 0; font-size: 15px; font-weight: 720; }
     .count-pill { padding: 3px 8px; border-radius: 99px; background: #f0f2f8; color: #737e91; font-size: 10px; font-weight: 650; }
-    .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
+    .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
     .filter-field { position: relative; }
     .filter-field svg { position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; color: #8791a2; transform: translateY(-50%); pointer-events: none; }
     .filter-field select {
@@ -177,6 +177,8 @@
     .commitment-main { min-width: 0; }
     .commitment-name { margin: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 670; line-height: 1.4; }
     .commitment-description { display: -webkit-box; overflow: hidden; margin: 5px 0 0; color: #7f8999; font-size: 11px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .verification-info { margin: 8px 0 0; color: #727d8e; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+    .verification-info strong { color: #596578; font-weight: 650; }
     .commitment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; margin-top: 10px; }
     .meta-date { display: inline-flex; align-items: center; gap: 5px; color: #7b8595; font-size: 10px; }
     .meta-date svg { width: 12px; height: 12px; }
@@ -188,6 +190,7 @@
     .status-en-progreso { background: var(--amber-soft); color: var(--amber); }
     .status-cumplido { background: var(--green-soft); color: var(--green); }
     .status-vencido { background: var(--red-soft); color: var(--red); }
+    .status-archivado { background: #edf0f5; color: #6e7889; }
     .commitment-actions { display: flex; align-items: flex-start; gap: 4px; }
     .icon-button { width: 29px; height: 29px; padding: 0; background: transparent; color: #9aa2af; }
     .icon-button:hover { background: #f1f3fa; color: var(--blue); }
@@ -335,6 +338,14 @@
                     <option value="desc">Fecha: más reciente primero</option>
                   </select>
                 </label>
+                <label class="filter-field">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M7 7V4h10v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg>
+                  <select id="archiveFilter" aria-label="Filtrar compromisos archivados">
+                    <option value="activos">Compromisos activos</option>
+                    <option value="archivados">Archivados</option>
+                    <option value="todos">Todos</option>
+                  </select>
+                </label>
               </div>
             </div>
             <div class="commitment-list" id="commitmentList"></div>
@@ -357,6 +368,8 @@
         <div class="form-field"><label for="commitmentType">Tipo de compromiso</label><select class="form-control" id="commitmentType" name="typeId" required></select></div>
         <div class="form-field"><label for="commitmentStatus">Estado</label><select class="form-control" id="commitmentStatus" name="status"><option value="pendiente">Pendiente</option><option value="en-progreso">En progreso</option><option value="cumplido">Cumplido</option></select></div>
         <div class="form-field"><label for="commitmentDescription">Descripción</label><textarea class="form-control" id="commitmentDescription" name="description" maxlength="500" placeholder="Agrega detalles o contexto (opcional)"></textarea></div>
+        <div class="form-field"><label for="commitmentVerification">Medio de verificación (cómo se reportó)</label><textarea class="form-control" id="commitmentVerification" name="verificationMethod" maxlength="500" placeholder="Ej. Informe enviado por correo institucional"></textarea></div>
+        <div class="form-field"><label for="commitmentVerificationDate">Fecha en que se reportó</label><input class="form-control" id="commitmentVerificationDate" name="verificationDate" type="date"></div>
       </div>
       <div class="dialog-actions">
         <button class="secondary-button" type="button" data-close="commitmentDialog">Cancelar</button>
@@ -457,7 +470,7 @@
         $("#todayLabel").textContent = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
       }
       function renderSummary() {
-        const all = state.commitments;
+        const all = state.commitments.filter((item) => !item.archived);
         const overdue = all.filter((item) => getStatus(item) === "vencido").length;
         const done = all.filter((item) => getStatus(item) === "cumplido").length;
         const values = [
@@ -468,6 +481,7 @@
         $("#summaryGrid").innerHTML = values.map((item) => `<article class="card summary-card"><div class="summary-label">${item.label}</div><div class="summary-value"><span class="summary-indicator"></span>${item.value}<small>${item.note}</small></div></article>`).join("");
       }
       function renderActivity() {
+        const activeCommitments = state.commitments.filter((item) => !item.archived);
         const now = new Date();
         const months = [];
         for (let offset = 5; offset >= 0; offset--) {
@@ -475,9 +489,9 @@
           const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
           months.push({ key: monthKey, label: new Intl.DateTimeFormat("es", { month: "short" }).format(date).replace(".", "") });
         }
-        const values = months.map(({ key }) => state.commitments.filter((item) => item.date.startsWith(key)).length);
+        const values = months.map(({ key }) => activeCommitments.filter((item) => item.date.startsWith(key)).length);
         const max = Math.max(1, ...values);
-        $("#activityTotal").innerHTML = `${state.commitments.length} <span>en total</span>`;
+        $("#activityTotal").innerHTML = `${activeCommitments.length} <span>en total</span>`;
         $("#activityChart").innerHTML = months.map((month, index) => {
           const height = values[index] ? Math.max(8, Math.round(values[index] / max * 100)) : 3;
           const currentMonth = month.key === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -486,9 +500,10 @@
         $("#activityLabels").innerHTML = months.map((month) => `<span>${escapeHTML(month.label)}</span>`).join("");
       }
       function renderTypes() {
-        const total = state.commitments.length;
+        const activeCommitments = state.commitments.filter((item) => !item.archived);
+        const total = activeCommitments.length;
         $("#typeSummary").innerHTML = state.types.length ? state.types.map((type) => {
-          const count = state.commitments.filter((item) => item.typeId === type.id).length;
+          const count = activeCommitments.filter((item) => item.typeId === type.id).length;
           const percent = total ? Math.round(count / total * 100) : 0;
           return `<div class="type-row"><div class="type-name"><span class="type-dot" style="background:${escapeHTML(type.color)}"></span><span class="type-name-text">${escapeHTML(type.name)}</span></div><span class="type-count">${count}</span><div class="type-progress"><span style="width:${percent}%;background:${escapeHTML(type.color)}"></span></div></div>`;
         }).join("") : `<div class="empty-state">Aún no hay tipos creados.</div>`;
@@ -509,9 +524,11 @@
         const statusFilter = $("#statusFilter").value;
         const typeFilter = $("#typeFilter").value;
         const dateOrder = $("#dateOrder").value === "desc" ? -1 : 1;
+        const archiveFilter = $("#archiveFilter").value;
         const filtered = state.commitments.filter((item) =>
           (statusFilter === "todos" || getStatus(item) === statusFilter) &&
-          (typeFilter === "todos" || item.typeId === typeFilter)
+          (typeFilter === "todos" || item.typeId === typeFilter) &&
+          (archiveFilter === "todos" || Boolean(item.archived) === (archiveFilter === "archivados"))
         ).sort((a, b) => dateOrder * a.date.localeCompare(b.date));
         $("#resultCount").textContent = filtered.length;
         const list = $("#commitmentList");
@@ -523,18 +540,22 @@
           const type = state.types.find((entry) => entry.id === item.typeId);
           const status = getStatus(item);
           const statusLabel = { pendiente: "Pendiente", "en-progreso": "En progreso", cumplido: "Cumplido", vencido: "Vencido" }[status];
+          const verification = item.verificationMethod || "Medio de verificación pendiente de registrar.";
           return `<article class="commitment">
             <div class="commitment-main">
               <h3 class="commitment-name">${escapeHTML(item.name)}</h3>
               <p class="commitment-description">${escapeHTML(item.description || "Sin descripción")}</p>
+              <p class="verification-info"><strong>Medio de verificación:</strong> ${escapeHTML(verification)}${item.verificationDate ? ` <strong>· Reportado:</strong> ${escapeHTML(formatDate(item.verificationDate))}` : ""}</p>
               <div class="commitment-meta">
                 <span class="meta-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${escapeHTML(formatDate(item.date))}</span>
                 ${type ? `<span class="type-badge"><span class="type-dot" style="background:${escapeHTML(type.color)}"></span>${escapeHTML(type.name)}</span>` : ""}
                 <span class="status-badge status-${status}">${statusLabel}</span>
+                ${item.archived ? `<span class="status-badge status-archivado">Archivado</span>` : ""}
               </div>
             </div>
             <div class="commitment-actions">
               <button class="icon-button" type="button" data-edit-commitment="${escapeHTML(item.id)}" aria-label="Editar ${escapeHTML(item.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 5 5 5M4 20l4.5-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.5 16 4 20Z"/></svg></button>
+              <button class="icon-button" type="button" data-toggle-archive="${escapeHTML(item.id)}" aria-label="${item.archived ? "Restaurar" : "Archivar"} ${escapeHTML(item.name)}" title="${item.archived ? "Restaurar" : "Archivar"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${item.archived ? `<path d="M4 7h16M5 7l1 14h12l1-14M9 11l3-3 3 3M12 8v8"/>` : `<path d="M4 4h16v5H4zM5 9l1 12h12l1-12M9 13h6"/>`}</svg></button>
               <button class="icon-button" type="button" data-delete-commitment="${escapeHTML(item.id)}" aria-label="Eliminar ${escapeHTML(item.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button>
             </div>
           </article>`;
@@ -548,6 +569,8 @@
         $("#commitmentName").value = item ? item.name : "";
         $("#commitmentDate").value = item ? item.date : localDateString(new Date());
         $("#commitmentDescription").value = item ? item.description : "";
+        $("#commitmentVerification").value = item ? item.verificationMethod || "" : "";
+        $("#commitmentVerificationDate").value = item ? item.verificationDate || "" : "";
         $("#commitmentStatus").value = item ? item.status : "pendiente";
         if (item && state.types.some((type) => type.id === item.typeId)) $("#commitmentType").value = item.typeId;
         commitmentDialog.showModal();
@@ -567,6 +590,7 @@
       $("#statusFilter").addEventListener("change", renderCommitments);
       $("#typeFilter").addEventListener("change", renderCommitments);
       $("#dateOrder").addEventListener("change", renderCommitments);
+      $("#archiveFilter").addEventListener("change", renderCommitments);
       $("#commitmentForm").addEventListener("submit", (event) => {
         event.preventDefault();
         if (!state.types.length) {
@@ -581,7 +605,10 @@
           date: $("#commitmentDate").value,
           typeId: $("#commitmentType").value,
           status: $("#commitmentStatus").value,
-          description: $("#commitmentDescription").value.trim()
+          description: $("#commitmentDescription").value.trim(),
+          verificationMethod: $("#commitmentVerification").value.trim(),
+          verificationDate: $("#commitmentVerificationDate").value,
+          archived: Boolean(state.commitments.find((item) => item.id === id)?.archived)
         };
         const index = state.commitments.findIndex((item) => item.id === id);
         if (index >= 0) state.commitments[index] = commitment;
@@ -596,6 +623,17 @@
         if (editButton) {
           const item = state.commitments.find((entry) => entry.id === editButton.dataset.editCommitment);
           if (item) openCommitment(item);
+          return;
+        }
+        const archiveButton = event.target.closest("[data-toggle-archive]");
+        if (archiveButton) {
+          const item = state.commitments.find((entry) => entry.id === archiveButton.dataset.toggleArchive);
+          if (item) {
+            item.archived = !item.archived;
+            saveState();
+            render();
+            showNotice(item.archived ? "Compromiso archivado." : "Compromiso restaurado.");
+          }
           return;
         }
         const deleteButton = event.target.closest("[data-delete-commitment]");
