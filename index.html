@@ -214,6 +214,7 @@
     .dialog-close { border: 0; background: transparent; color: #808a99; font-size: 22px; line-height: 1; }
     .dialog-body { display: grid; gap: 13px; padding: 17px 22px 20px; }
     .form-field { display: grid; gap: 6px; }
+    .form-field[hidden] { display: none; }
     .form-field label { color: #4d596a; font-size: 11px; font-weight: 650; }
     .form-control { width: 100%; min-height: 38px; padding: 9px 10px; border: 1px solid #e2e6ed; border-radius: 8px; outline: 0; background: #fff; color: var(--ink); font-size: 12px; }
     textarea.form-control { min-height: 78px; resize: vertical; }
@@ -368,8 +369,11 @@
         <div class="form-field"><label for="commitmentType">Tipo de compromiso</label><select class="form-control" id="commitmentType" name="typeId" required></select></div>
         <div class="form-field"><label for="commitmentStatus">Estado</label><select class="form-control" id="commitmentStatus" name="status"><option value="pendiente">Pendiente</option><option value="en-progreso">En progreso</option><option value="cumplido">Cumplido</option></select></div>
         <div class="form-field"><label for="commitmentDescription">Descripción</label><textarea class="form-control" id="commitmentDescription" name="description" maxlength="500" placeholder="Agrega detalles o contexto (opcional)"></textarea></div>
-        <div class="form-field"><label for="commitmentVerification">Medio de verificación (cómo se reportó)</label><textarea class="form-control" id="commitmentVerification" name="verificationMethod" maxlength="500" placeholder="Ej. Informe enviado por correo institucional"></textarea></div>
+        <div class="form-field"><label for="commitmentVerification">Medio de Verificación</label><textarea class="form-control" id="commitmentVerification" name="verificationMethod" maxlength="500" placeholder="Describe el medio de verificación"></textarea></div>
         <div class="form-field"><label for="commitmentVerificationDate">Fecha en que se reportó</label><input class="form-control" id="commitmentVerificationDate" name="verificationDate" type="date"></div>
+        <div class="form-field"><label for="commitmentVerificationRoute">Vía de reporte</label><select class="form-control" id="commitmentVerificationRoute" name="verificationRoute"><option value="">Selecciona una vía</option><option value="correo-electronico">Correo Electrónico</option><option value="ted">TED</option><option value="otro">Otro</option></select></div>
+        <div class="form-field" id="verificationCaseField" hidden><label for="commitmentVerificationCase">Número de expediente</label><input class="form-control" id="commitmentVerificationCase" name="verificationCaseNumber" type="text" maxlength="40" pattern="[A-Za-z0-9]+" title="Ingresa solo letras y números, sin espacios."></div>
+        <div class="form-field" id="verificationOtherField" hidden><label for="commitmentVerificationOther">Indique la vía de reporte</label><input class="form-control" id="commitmentVerificationOther" name="verificationOther" type="text" maxlength="120"></div>
       </div>
       <div class="dialog-actions">
         <button class="secondary-button" type="button" data-close="commitmentDialog">Cancelar</button>
@@ -541,11 +545,12 @@
           const status = getStatus(item);
           const statusLabel = { pendiente: "Pendiente", "en-progreso": "En progreso", cumplido: "Cumplido", vencido: "Vencido" }[status];
           const verification = item.verificationMethod || "Medio de verificación pendiente de registrar.";
+          const routeLabel = { "correo-electronico": "Correo Electrónico", ted: "TED", otro: "Otro" }[item.verificationRoute];
           return `<article class="commitment">
             <div class="commitment-main">
               <h3 class="commitment-name">${escapeHTML(item.name)}</h3>
               <p class="commitment-description">${escapeHTML(item.description || "Sin descripción")}</p>
-              <p class="verification-info"><strong>Medio de verificación:</strong> ${escapeHTML(verification)}${item.verificationDate ? ` <strong>· Reportado:</strong> ${escapeHTML(formatDate(item.verificationDate))}` : ""}</p>
+              <p class="verification-info"><strong>Medio de Verificación:</strong> ${escapeHTML(verification)}${item.verificationDate ? ` <strong>· Reportado:</strong> ${escapeHTML(formatDate(item.verificationDate))}` : ""}${routeLabel ? ` <strong>· Vía de reporte:</strong> ${escapeHTML(routeLabel)}` : ""}${item.verificationRoute === "ted" && item.verificationCaseNumber ? ` <strong>· Expediente:</strong> ${escapeHTML(item.verificationCaseNumber)}` : ""}${item.verificationRoute === "otro" && item.verificationOther ? ` <strong>· Detalle:</strong> ${escapeHTML(item.verificationOther)}` : ""}</p>
               <div class="commitment-meta">
                 <span class="meta-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${escapeHTML(formatDate(item.date))}</span>
                 ${type ? `<span class="type-badge"><span class="type-dot" style="background:${escapeHTML(type.color)}"></span>${escapeHTML(type.name)}</span>` : ""}
@@ -571,6 +576,10 @@
         $("#commitmentDescription").value = item ? item.description : "";
         $("#commitmentVerification").value = item ? item.verificationMethod || "" : "";
         $("#commitmentVerificationDate").value = item ? item.verificationDate || "" : "";
+        $("#commitmentVerificationRoute").value = item ? item.verificationRoute || "" : "";
+        $("#commitmentVerificationCase").value = item ? item.verificationCaseNumber || "" : "";
+        $("#commitmentVerificationOther").value = item ? item.verificationOther || "" : "";
+        updateVerificationRoute();
         $("#commitmentStatus").value = item ? item.status : "pendiente";
         if (item && state.types.some((type) => type.id === item.typeId)) $("#commitmentType").value = item.typeId;
         commitmentDialog.showModal();
@@ -585,12 +594,24 @@
         document.body.appendChild(notice);
         setTimeout(() => notice.remove(), 2800);
       }
+      function updateVerificationRoute() {
+        const route = $("#commitmentVerificationRoute").value;
+        const caseField = $("#commitmentVerificationCase");
+        const otherField = $("#commitmentVerificationOther");
+        const isTed = route === "ted";
+        const isOther = route === "otro";
+        $("#verificationCaseField").hidden = !isTed;
+        $("#verificationOtherField").hidden = !isOther;
+        caseField.required = isTed;
+        otherField.required = isOther;
+      }
       $("#addCommitmentButton").addEventListener("click", () => openCommitment(null));
       $("#manageTypesButton").addEventListener("click", () => typesDialog.showModal());
       $("#statusFilter").addEventListener("change", renderCommitments);
       $("#typeFilter").addEventListener("change", renderCommitments);
       $("#dateOrder").addEventListener("change", renderCommitments);
       $("#archiveFilter").addEventListener("change", renderCommitments);
+      $("#commitmentVerificationRoute").addEventListener("change", updateVerificationRoute);
       $("#commitmentForm").addEventListener("submit", (event) => {
         event.preventDefault();
         if (!state.types.length) {
@@ -608,6 +629,9 @@
           description: $("#commitmentDescription").value.trim(),
           verificationMethod: $("#commitmentVerification").value.trim(),
           verificationDate: $("#commitmentVerificationDate").value,
+          verificationRoute: $("#commitmentVerificationRoute").value,
+          verificationCaseNumber: $("#commitmentVerificationRoute").value === "ted" ? $("#commitmentVerificationCase").value.trim() : "",
+          verificationOther: $("#commitmentVerificationRoute").value === "otro" ? $("#commitmentVerificationOther").value.trim() : "",
           archived: Boolean(state.commitments.find((item) => item.id === id)?.archived)
         };
         const index = state.commitments.findIndex((item) => item.id === id);
