@@ -148,7 +148,7 @@
     .list-title-wrap { display: flex; align-items: center; gap: 8px; }
     .list-title-wrap h2 { margin: 0; font-size: 15px; font-weight: 720; }
     .count-pill { padding: 3px 8px; border-radius: 99px; background: #f0f2f8; color: #737e91; font-size: 10px; font-weight: 650; }
-    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+    .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
     .filter-field { position: relative; }
     .filter-field svg { position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; color: #8791a2; transform: translateY(-50%); pointer-events: none; }
     .filter-field select {
@@ -328,6 +328,13 @@
                     <option value="todos">Todos los tipos</option>
                   </select>
                 </label>
+                <label class="filter-field">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 7h12M8 12h8M8 17h4M4 7v10m0 0-2-2m2 2 2-2"/></svg>
+                  <select id="dateOrder" aria-label="Ordenar por fecha">
+                    <option value="asc">Fecha: más antigua primero</option>
+                    <option value="desc">Fecha: más reciente primero</option>
+                  </select>
+                </label>
               </div>
             </div>
             <div class="commitment-list" id="commitmentList"></div>
@@ -501,10 +508,11 @@
       function renderCommitments() {
         const statusFilter = $("#statusFilter").value;
         const typeFilter = $("#typeFilter").value;
+        const dateOrder = $("#dateOrder").value === "desc" ? -1 : 1;
         const filtered = state.commitments.filter((item) =>
           (statusFilter === "todos" || getStatus(item) === statusFilter) &&
           (typeFilter === "todos" || item.typeId === typeFilter)
-        ).sort((a, b) => a.date.localeCompare(b.date));
+        ).sort((a, b) => dateOrder * a.date.localeCompare(b.date));
         $("#resultCount").textContent = filtered.length;
         const list = $("#commitmentList");
         if (!filtered.length) {
@@ -558,6 +566,7 @@
       $("#manageTypesButton").addEventListener("click", () => typesDialog.showModal());
       $("#statusFilter").addEventListener("change", renderCommitments);
       $("#typeFilter").addEventListener("change", renderCommitments);
+      $("#dateOrder").addEventListener("change", renderCommitments);
       $("#commitmentForm").addEventListener("submit", (event) => {
         event.preventDefault();
         if (!state.types.length) {
