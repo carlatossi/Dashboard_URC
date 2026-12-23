@@ -216,6 +216,10 @@
     .form-field { display: grid; gap: 6px; }
     .form-field[hidden] { display: none; }
     .form-field label { color: #4d596a; font-size: 11px; font-weight: 650; }
+    .important-option { display: flex; align-items: center; gap: 9px; padding: 10px 11px; border: 1px solid #f2e3c3; border-radius: 8px; background: #fffaf0; color: #805b17; font-size: 12px; font-weight: 650; cursor: pointer; }
+    .important-option input { width: 15px; height: 15px; margin: 0; accent-color: #c48b25; }
+    .important-badge { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 5px; padding: 4px 7px; border-radius: 5px; background: #fff4df; color: #a36a0d; font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .important-badge svg { width: 11px; height: 11px; }
     .form-control { width: 100%; min-height: 38px; padding: 9px 10px; border: 1px solid #e2e6ed; border-radius: 8px; outline: 0; background: #fff; color: var(--ink); font-size: 12px; }
     textarea.form-control { min-height: 78px; resize: vertical; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 22px 18px; border-top: 1px solid var(--line); }
@@ -368,6 +372,7 @@
         <div class="form-field"><label for="commitmentDate">Fecha</label><input class="form-control" id="commitmentDate" name="date" type="date" required></div>
         <div class="form-field"><label for="commitmentType">Tipo de compromiso</label><select class="form-control" id="commitmentType" name="typeId" required></select></div>
         <div class="form-field"><label for="commitmentStatus">Estado</label><select class="form-control" id="commitmentStatus" name="status"><option value="pendiente">Pendiente</option><option value="en-progreso">En progreso</option><option value="cumplido">Cumplido</option></select></div>
+        <label class="important-option" for="commitmentImportant"><input id="commitmentImportant" name="important" type="checkbox"><span>Marcar como importante</span></label>
         <div class="form-field"><label for="commitmentDescription">Descripción</label><textarea class="form-control" id="commitmentDescription" name="description" maxlength="500" placeholder="Agrega detalles o contexto (opcional)"></textarea></div>
         <div class="form-field"><label for="commitmentVerification">Medio de Verificación</label><textarea class="form-control" id="commitmentVerification" name="verificationMethod" maxlength="500" placeholder="Describe el medio de verificación"></textarea></div>
         <div class="form-field"><label for="commitmentVerificationDate">Fecha en que se reportó</label><input class="form-control" id="commitmentVerificationDate" name="verificationDate" type="date"></div>
@@ -548,6 +553,7 @@
           const routeLabel = { "correo-electronico": "Correo Electrónico", ted: "TED", otro: "Otro" }[item.verificationRoute];
           return `<article class="commitment">
             <div class="commitment-main">
+              ${item.important ? `<span class="important-badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6 6.6.9-4.8 4.7 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6-4.8-4.7 6.6-.9L12 2Z"/></svg>Importante</span>` : ""}
               <h3 class="commitment-name">${escapeHTML(item.name)}</h3>
               <p class="commitment-description">${escapeHTML(item.description || "Sin descripción")}</p>
               <p class="verification-info"><strong>Medio de Verificación:</strong> ${escapeHTML(verification)}${item.verificationDate ? ` <strong>· Reportado:</strong> ${escapeHTML(formatDate(item.verificationDate))}` : ""}${routeLabel ? ` <strong>· Vía de reporte:</strong> ${escapeHTML(routeLabel)}` : ""}${item.verificationRoute === "ted" && item.verificationCaseNumber ? ` <strong>· Expediente:</strong> ${escapeHTML(item.verificationCaseNumber)}` : ""}${item.verificationRoute === "otro" && item.verificationOther ? ` <strong>· Detalle:</strong> ${escapeHTML(item.verificationOther)}` : ""}</p>
@@ -574,6 +580,7 @@
         $("#commitmentName").value = item ? item.name : "";
         $("#commitmentDate").value = item ? item.date : localDateString(new Date());
         $("#commitmentDescription").value = item ? item.description : "";
+        $("#commitmentImportant").checked = Boolean(item && item.important);
         $("#commitmentVerification").value = item ? item.verificationMethod || "" : "";
         $("#commitmentVerificationDate").value = item ? item.verificationDate || "" : "";
         $("#commitmentVerificationRoute").value = item ? item.verificationRoute || "" : "";
@@ -626,6 +633,7 @@
           date: $("#commitmentDate").value,
           typeId: $("#commitmentType").value,
           status: $("#commitmentStatus").value,
+          important: $("#commitmentImportant").checked,
           description: $("#commitmentDescription").value.trim(),
           verificationMethod: $("#commitmentVerification").value.trim(),
           verificationDate: $("#commitmentVerificationDate").value,
