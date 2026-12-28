@@ -105,10 +105,34 @@
     .card-heading h2 { margin: 0; font-size: 14px; font-weight: 720; letter-spacing: -.2px; }
     .card-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
     .side-card { padding: 19px 19px 18px; }
+    .notes-editor { display: grid; gap: 9px; margin-top: 15px; }
+    .notes-toolbar { display: flex; flex-wrap: wrap; gap: 5px; }
+    .notes-toolbar button { min-width: 30px; height: 29px; padding: 0 8px; border: 1px solid #e8ebf1; border-radius: 6px; background: #fff; color: #596578; font-size: 11px; }
+    .notes-toolbar button:hover { border-color: #cbd1fa; background: var(--blue-soft); color: var(--blue); }
+    .notes-toolbar button strong { font-size: 13px; }
+    .rich-editor { min-height: 104px; padding: 10px; border: 1px solid #e2e6ed; border-radius: 8px; outline: 0; color: var(--ink); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+    .rich-editor:focus { border-color: #aab3f5; box-shadow: 0 0 0 3px rgba(70, 93, 229, .09); }
+    .rich-editor:empty::before { content: attr(data-placeholder); color: #9aa2af; pointer-events: none; }
+    .rich-editor ul, .rich-editor ol, .saved-note-content ul, .saved-note-content ol { padding-left: 20px; }
+    .save-note-button { justify-self: start; min-height: 35px; padding: 0 13px; font-size: 11px; }
+    .saved-notes { display: grid; gap: 9px; margin-top: 16px; }
+    .saved-note { padding: 11px; border: 1px solid #edf0f5; border-radius: 8px; }
+    .saved-note-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .saved-note-date { color: var(--muted); font-size: 10px; }
+    .saved-note-content { color: #465164; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+    .saved-note-content > :first-child { margin-top: 0; }
+    .saved-note-content > :last-child { margin-bottom: 0; }
+    .saved-note-empty { color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .note-delete-button { width: 26px; height: 26px; flex: 0 0 26px; }
+    .commitment-notes { margin: 8px 0 0; padding: 8px 10px; border-left: 2px solid #cbd1fa; border-radius: 0 5px 5px 0; background: #f8f9ff; color: #687386; font-size: 10px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .commitment-notes strong { color: #596578; }
     .activity-total { margin-top: 17px; font-size: 27px; font-weight: 750; letter-spacing: -1px; }
     .activity-total span { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
     .chart { height: 112px; display: flex; align-items: end; gap: 10px; padding: 5px 3px 0; margin-top: 12px; border-bottom: 1px solid var(--line); }
-    .bar-group { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 7px; }
+    .bar-group { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 7px; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: inherit; }
+    .bar-group:hover .bar-track, .bar-group.selected .bar-track { background: #e8ebff; }
+    .bar-group.selected .bar { background: var(--blue-dark); }
+    .bar-group:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
     .bar-count { color: #8992a1; font-size: 10px; }
     .bar-track { width: min(25px, 74%); height: 74px; display: flex; align-items: end; overflow: hidden; border-radius: 5px 5px 2px 2px; background: #f1f2f8; }
     .bar { width: 100%; min-height: 3px; border-radius: 5px 5px 2px 2px; background: #8996ef; transition: height .3s ease; }
@@ -147,6 +171,8 @@
     .list-header { padding: 18px 20px 16px; border-bottom: 1px solid var(--line); }
     .list-title-wrap { display: flex; align-items: center; gap: 8px; }
     .list-title-wrap h2 { margin: 0; font-size: 15px; font-weight: 720; }
+    .clear-month-filter { min-height: 27px; padding: 0 9px; font-size: 10px; }
+    .clear-month-filter[hidden] { display: none; }
     .count-pill { padding: 3px 8px; border-radius: 99px; background: #f0f2f8; color: #737e91; font-size: 10px; font-weight: 650; }
     .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
     .filter-field { position: relative; }
@@ -310,6 +336,22 @@
             <div class="type-list" id="typeSummary"></div>
             <button class="manage-types" id="manageTypesButton" type="button">Administrar tipos <span aria-hidden="true">→</span></button>
           </section>
+          <section class="card side-card">
+            <div class="card-heading">
+              <div><h2>Notas</h2><p>Guarda notas para consultar más tarde.</p></div>
+            </div>
+            <div class="notes-editor">
+              <div class="notes-toolbar" role="toolbar" aria-label="Formato de notas">
+                <button type="button" data-note-command="bold" aria-label="Negrita" title="Negrita"><strong>B</strong></button>
+                <button type="button" data-note-command="italic" aria-label="Cursiva" title="Cursiva"><em>I</em></button>
+                <button type="button" data-note-command="underline" aria-label="Subrayado" title="Subrayado"><u>U</u></button>
+                <button type="button" data-note-command="insertUnorderedList" aria-label="Lista con viñetas" title="Lista con viñetas">• Lista</button>
+              </div>
+              <div class="rich-editor" id="noteEditor" contenteditable="true" role="textbox" aria-label="Escribir nota" aria-multiline="true" data-placeholder="Escribe una nota..."></div>
+              <button class="primary-button save-note-button" id="saveNoteButton" type="button">Guardar nota</button>
+            </div>
+            <div class="saved-notes" id="savedNotes"></div>
+          </section>
         </aside>
 
         <section class="main-column" aria-label="Listado de compromisos">
@@ -317,7 +359,7 @@
           <section class="card list-card">
             <div class="list-header">
               <div class="card-heading">
-                <div class="list-title-wrap"><h2>Todos los compromisos</h2><span class="count-pill" id="resultCount">0</span></div>
+                <div class="list-title-wrap"><h2 id="listTitle">Todos los compromisos</h2><span class="count-pill" id="resultCount">0</span><button class="secondary-button clear-month-filter" id="clearMonthFilter" type="button" hidden>Limpiar mes</button></div>
               </div>
               <div class="filters" aria-label="Filtros">
                 <label class="filter-field">
@@ -379,6 +421,7 @@
         <div class="form-field"><label for="commitmentVerificationRoute">Vía de reporte</label><select class="form-control" id="commitmentVerificationRoute" name="verificationRoute"><option value="">Selecciona una vía</option><option value="correo-electronico">Correo Electrónico</option><option value="ted">TED</option><option value="otro">Otro</option></select></div>
         <div class="form-field" id="verificationCaseField" hidden><label for="commitmentVerificationCase">Número de expediente</label><input class="form-control" id="commitmentVerificationCase" name="verificationCaseNumber" type="text" maxlength="40" pattern="[A-Za-z0-9]+" title="Ingresa solo letras y números, sin espacios."></div>
         <div class="form-field" id="verificationOtherField" hidden><label for="commitmentVerificationOther">Indique la vía de reporte</label><input class="form-control" id="commitmentVerificationOther" name="verificationOther" type="text" maxlength="120"></div>
+        <div class="form-field"><label for="commitmentNotes">Notas</label><textarea class="form-control" id="commitmentNotes" name="notes" maxlength="1000" placeholder="Agrega notas para este compromiso (opcional)"></textarea></div>
       </div>
       <div class="dialog-actions">
         <button class="secondary-button" type="button" data-close="commitmentDialog">Cancelar</button>
@@ -413,6 +456,7 @@
           { id: "administrativo", name: "Administrativo", color: palette[2] },
           { id: "vinculacion", name: "Vinculación", color: palette[4] }
         ],
+        notes: [],
         commitments: [
           { id: "c1", name: "Presentar plan de trabajo trimestral", date: dateOffset(4), description: "Consolidar objetivos y actividades de las áreas para el próximo trimestre.", typeId: "gestion", status: "en-progreso" },
           { id: "c2", name: "Actualizar registro de actividades académicas", date: dateOffset(9), description: "Revisar y completar la información del periodo en el sistema institucional.", typeId: "academico", status: "pendiente" },
@@ -421,6 +465,7 @@
         ]
       };
       let state = loadState();
+      let activeMonthFilter = null;
       const $ = (selector) => document.querySelector(selector);
       const commitmentDialog = $("#commitmentDialog");
       const typesDialog = $("#typesDialog");
@@ -442,6 +487,7 @@
           if (!saved) return initialData;
           const parsed = JSON.parse(saved);
           if (!Array.isArray(parsed.types) || !Array.isArray(parsed.commitments)) throw new Error("Formato de datos inválido.");
+          if (!Array.isArray(parsed.notes)) parsed.notes = [];
           return parsed;
         } catch (error) {
           console.error("No se pudieron cargar los datos guardados:", error);
@@ -459,6 +505,20 @@
       function escapeHTML(value) {
         return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       }
+      function sanitizeRichText(html) {
+        const allowedTags = new Set(["B", "STRONG", "I", "EM", "U", "BR", "P", "DIV", "UL", "OL", "LI"]);
+        const parsed = new DOMParser().parseFromString(String(html), "text/html");
+        function serialize(node) {
+          if (node.nodeType === Node.TEXT_NODE) return escapeHTML(node.textContent);
+          if (node.nodeType !== Node.ELEMENT_NODE) return "";
+          const children = Array.from(node.childNodes, serialize).join("");
+          const tag = node.tagName;
+          if (!allowedTags.has(tag)) return children;
+          if (tag === "BR") return "<br>";
+          return `<${tag.toLowerCase()}>${children}</${tag.toLowerCase()}>`;
+        }
+        return Array.from(parsed.body.childNodes, serialize).join("");
+      }
       function getStatus(commitment) {
         if (commitment.status === "cumplido") return "cumplido";
         return commitment.date < localDateString(new Date()) ? "vencido" : commitment.status;
@@ -474,6 +534,7 @@
         renderTypes();
         renderFilters();
         renderCommitments();
+        renderNotes();
       }
       function renderDate() {
         $("#todayLabel").textContent = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
@@ -496,7 +557,11 @@
         for (let offset = 0; offset < 6; offset++) {
           const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
           const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-          months.push({ key: monthKey, label: new Intl.DateTimeFormat("es", { month: "short" }).format(date).replace(".", "") });
+          months.push({
+            key: monthKey,
+            label: new Intl.DateTimeFormat("es", { month: "short" }).format(date).replace(".", ""),
+            fullLabel: new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(date)
+          });
         }
         const values = months.map(({ key }) => activeCommitments.filter((item) => item.date.startsWith(key)).length);
         const max = Math.max(1, ...values);
@@ -504,7 +569,8 @@
         $("#activityChart").innerHTML = months.map((month, index) => {
           const height = values[index] ? Math.max(8, Math.round(values[index] / max * 100)) : 3;
           const currentMonth = month.key === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-          return `<div class="bar-group"><span class="bar-count">${values[index]}</span><div class="bar-track"><div class="bar${currentMonth ? " current" : ""}" style="height:${height}%"></div></div></div>`;
+          const selected = month.key === activeMonthFilter;
+          return `<button class="bar-group${selected ? " selected" : ""}" type="button" data-month-key="${month.key}" aria-label="Filtrar compromisos de ${escapeHTML(month.fullLabel)}: ${values[index]}" aria-pressed="${selected}"><span class="bar-count">${values[index]}</span><span class="bar-track"><span class="bar${currentMonth ? " current" : ""}" style="height:${height}%"></span></span></button>`;
         }).join("");
         $("#activityLabels").innerHTML = months.map((month) => `<span>${escapeHTML(month.label)}</span>`).join("");
       }
@@ -517,6 +583,20 @@
           return `<div class="type-row"><div class="type-name"><span class="type-dot" style="background:${escapeHTML(type.color)}"></span><span class="type-name-text">${escapeHTML(type.name)}</span></div><span class="type-count">${count}</span><div class="type-progress"><span style="width:${percent}%;background:${escapeHTML(type.color)}"></span></div></div>`;
         }).join("") : `<div class="empty-state">Aún no hay tipos creados.</div>`;
         $("#typeManager").innerHTML = state.types.map((type) => `<div class="managed-type"><div class="type-form-line"><span class="type-name"><span class="type-dot" style="background:${escapeHTML(type.color)}"></span><span class="type-name-text">${escapeHTML(type.name)}</span></span><input class="type-color" type="color" value="${escapeHTML(type.color)}" aria-label="Color de ${escapeHTML(type.name)}" data-color-id="${escapeHTML(type.id)}"><button class="type-edit-button" type="button" data-edit-type="${escapeHTML(type.id)}">Editar</button></div></div>`).join("");
+      }
+      function renderNotes() {
+        const notes = Array.isArray(state.notes) ? state.notes : [];
+        $("#savedNotes").innerHTML = notes.length ? notes.map((note) => {
+          const timestamp = new Date(note.createdAt);
+          const formattedDate = Number.isNaN(timestamp.getTime()) ? "" : new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(timestamp);
+          return `<article class="saved-note">
+            <div class="saved-note-header">
+              <time class="saved-note-date">${escapeHTML(formattedDate)}</time>
+              <button class="icon-button note-delete-button" type="button" data-delete-note="${escapeHTML(note.id)}" aria-label="Eliminar nota" title="Eliminar nota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button>
+            </div>
+            <div class="saved-note-content">${sanitizeRichText(note.content)}</div>
+          </article>`;
+        }).join("") : `<p class="saved-note-empty">Todavía no hay notas guardadas.</p>`;
       }
       function renderFilters() {
         const typeFilter = $("#typeFilter");
@@ -534,10 +614,16 @@
         const typeFilter = $("#typeFilter").value;
         const dateOrder = $("#dateOrder").value === "desc" ? -1 : 1;
         const archiveFilter = $("#archiveFilter").value;
+        const month = activeMonthFilter ? new Date(`${activeMonthFilter}-01T12:00:00`) : null;
+        $("#listTitle").textContent = month
+          ? `Compromisos de ${new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(month)}`
+          : "Todos los compromisos";
+        $("#clearMonthFilter").hidden = !activeMonthFilter;
         const filtered = state.commitments.filter((item) =>
           (statusFilter === "todos" || getStatus(item) === statusFilter) &&
           (typeFilter === "todos" || item.typeId === typeFilter) &&
-          (archiveFilter === "todos" || Boolean(item.archived) === (archiveFilter === "archivados"))
+          (archiveFilter === "todos" || Boolean(item.archived) === (archiveFilter === "archivados")) &&
+          (!activeMonthFilter || item.date.startsWith(activeMonthFilter))
         ).sort((a, b) => dateOrder * a.date.localeCompare(b.date));
         $("#resultCount").textContent = filtered.length;
         const list = $("#commitmentList");
@@ -557,6 +643,7 @@
               <h3 class="commitment-name">${escapeHTML(item.name)}</h3>
               <p class="commitment-description">${escapeHTML(item.description || "Sin descripción")}</p>
               <p class="verification-info"><strong>Medio de Verificación:</strong> ${escapeHTML(verification)}${item.verificationDate ? ` <strong>· Reportado:</strong> ${escapeHTML(formatDate(item.verificationDate))}` : ""}${routeLabel ? ` <strong>· Vía de reporte:</strong> ${escapeHTML(routeLabel)}` : ""}${item.verificationRoute === "ted" && item.verificationCaseNumber ? ` <strong>· Expediente:</strong> ${escapeHTML(item.verificationCaseNumber)}` : ""}${item.verificationRoute === "otro" && item.verificationOther ? ` <strong>· Detalle:</strong> ${escapeHTML(item.verificationOther)}` : ""}</p>
+              ${item.notes ? `<p class="commitment-notes"><strong>Notas:</strong> ${escapeHTML(item.notes)}</p>` : ""}
               <div class="commitment-meta">
                 <span class="meta-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${escapeHTML(formatDate(item.date))}</span>
                 ${type ? `<span class="type-badge"><span class="type-dot" style="background:${escapeHTML(type.color)}"></span>${escapeHTML(type.name)}</span>` : ""}
@@ -580,6 +667,7 @@
         $("#commitmentName").value = item ? item.name : "";
         $("#commitmentDate").value = item ? item.date : localDateString(new Date());
         $("#commitmentDescription").value = item ? item.description : "";
+        $("#commitmentNotes").value = item ? item.notes || "" : "";
         $("#commitmentImportant").checked = Boolean(item && item.important);
         $("#commitmentVerification").value = item ? item.verificationMethod || "" : "";
         $("#commitmentVerificationDate").value = item ? item.verificationDate || "" : "";
@@ -618,7 +706,59 @@
       $("#typeFilter").addEventListener("change", renderCommitments);
       $("#dateOrder").addEventListener("change", renderCommitments);
       $("#archiveFilter").addEventListener("change", renderCommitments);
+      $("#activityChart").addEventListener("click", (event) => {
+        const monthButton = event.target.closest("[data-month-key]");
+        if (!monthButton) return;
+        activeMonthFilter = activeMonthFilter === monthButton.dataset.monthKey ? null : monthButton.dataset.monthKey;
+        renderActivity();
+        renderCommitments();
+      });
+      $("#clearMonthFilter").addEventListener("click", () => {
+        activeMonthFilter = null;
+        renderActivity();
+        renderCommitments();
+      });
       $("#commitmentVerificationRoute").addEventListener("change", updateVerificationRoute);
+      $(".notes-toolbar").addEventListener("mousedown", (event) => {
+        if (event.target.closest("button[data-note-command]")) event.preventDefault();
+      });
+      document.querySelector(".notes-toolbar").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-note-command]");
+        if (!button) return;
+        $("#noteEditor").focus();
+        document.execCommand(button.dataset.noteCommand, false);
+      });
+      $("#noteEditor").addEventListener("paste", (event) => {
+        event.preventDefault();
+        const html = event.clipboardData.getData("text/html");
+        const text = event.clipboardData.getData("text/plain");
+        const content = html ? sanitizeRichText(html) : escapeHTML(text).replace(/\r?\n/g, "<br>");
+        document.execCommand("insertHTML", false, content);
+      });
+      $("#saveNoteButton").addEventListener("click", () => {
+        const editor = $("#noteEditor");
+        const content = sanitizeRichText(editor.innerHTML);
+        const text = editor.textContent.trim();
+        if (!text) {
+          showNotice("Escribe una nota antes de guardarla.");
+          editor.focus();
+          return;
+        }
+        state.notes = Array.isArray(state.notes) ? state.notes : [];
+        state.notes.unshift({ id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, content, createdAt: new Date().toISOString() });
+        saveState();
+        editor.innerHTML = "";
+        renderNotes();
+        showNotice("Nota guardada.");
+      });
+      $("#savedNotes").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-delete-note]");
+        if (!button) return;
+        state.notes = state.notes.filter((note) => note.id !== button.dataset.deleteNote);
+        saveState();
+        renderNotes();
+        showNotice("Nota eliminada.");
+      });
       $("#commitmentForm").addEventListener("submit", (event) => {
         event.preventDefault();
         if (!state.types.length) {
@@ -635,6 +775,7 @@
           status: $("#commitmentStatus").value,
           important: $("#commitmentImportant").checked,
           description: $("#commitmentDescription").value.trim(),
+          notes: $("#commitmentNotes").value.trim(),
           verificationMethod: $("#commitmentVerification").value.trim(),
           verificationDate: $("#commitmentVerificationDate").value,
           verificationRoute: $("#commitmentVerificationRoute").value,
