@@ -129,10 +129,7 @@
     .activity-total { margin-top: 17px; font-size: 27px; font-weight: 750; letter-spacing: -1px; }
     .activity-total span { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
     .chart { height: 112px; display: flex; align-items: end; gap: 10px; padding: 5px 3px 0; margin-top: 12px; border-bottom: 1px solid var(--line); }
-    .bar-group { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 7px; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: inherit; }
-    .bar-group:hover .bar-track, .bar-group.selected .bar-track { background: #e8ebff; }
-    .bar-group.selected .bar { background: var(--blue-dark); }
-    .bar-group:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .bar-group { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 7px; }
     .bar-count { color: #8992a1; font-size: 10px; }
     .bar-track { width: min(25px, 74%); height: 74px; display: flex; align-items: end; overflow: hidden; border-radius: 5px 5px 2px 2px; background: #f1f2f8; }
     .bar { width: 100%; min-height: 3px; border-radius: 5px 5px 2px 2px; background: #8996ef; transition: height .3s ease; }
@@ -171,8 +168,6 @@
     .list-header { padding: 18px 20px 16px; border-bottom: 1px solid var(--line); }
     .list-title-wrap { display: flex; align-items: center; gap: 8px; }
     .list-title-wrap h2 { margin: 0; font-size: 15px; font-weight: 720; }
-    .clear-month-filter { min-height: 27px; padding: 0 9px; font-size: 10px; }
-    .clear-month-filter[hidden] { display: none; }
     .count-pill { padding: 3px 8px; border-radius: 99px; background: #f0f2f8; color: #737e91; font-size: 10px; font-weight: 650; }
     .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
     .filter-field { position: relative; }
@@ -191,7 +186,6 @@
     }
     .filter-field::after { content: ""; position: absolute; top: 14px; right: 11px; width: 6px; height: 6px; border-right: 1.5px solid #9099a8; border-bottom: 1.5px solid #9099a8; transform: rotate(45deg); pointer-events: none; }
     .filter-field select:focus, .form-control:focus { border-color: #aab3f5; box-shadow: 0 0 0 3px rgba(70, 93, 229, .09); }
-    .clear-filters { grid-column: 1 / -1; justify-self: end; min-height: 31px; padding: 0 10px; font-size: 10px; }
     .commitment-list { padding: 0 20px; }
     .commitment {
       display: grid;
@@ -360,7 +354,7 @@
           <section class="card list-card">
             <div class="list-header">
               <div class="card-heading">
-                <div class="list-title-wrap"><h2 id="listTitle">Todos los compromisos</h2><span class="count-pill" id="resultCount">0</span><button class="secondary-button clear-month-filter" id="clearMonthFilter" type="button" hidden>Limpiar mes</button></div>
+                <div class="list-title-wrap"><h2>Todos los compromisos</h2><span class="count-pill" id="resultCount">0</span></div>
               </div>
               <div class="filters" aria-label="Filtros">
                 <label class="filter-field">
@@ -394,9 +388,6 @@
                     <option value="todos">Todos</option>
                   </select>
                 </label>
-                <button class="secondary-button clear-filters" id="clearAllFilters" type="button">
-                  Limpiar filtros
-                </button>
               </div>
             </div>
             <div class="commitment-list" id="commitmentList"></div>
@@ -469,7 +460,6 @@
         ]
       };
       let state = loadState();
-      let activeMonthFilter = null;
       const $ = (selector) => document.querySelector(selector);
       const commitmentDialog = $("#commitmentDialog");
       const typesDialog = $("#typesDialog");
@@ -563,8 +553,7 @@
           const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
           months.push({
             key: monthKey,
-            label: new Intl.DateTimeFormat("es", { month: "short" }).format(date).replace(".", ""),
-            fullLabel: new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(date)
+            label: new Intl.DateTimeFormat("es", { month: "short" }).format(date).replace(".", "")
           });
         }
         const values = months.map(({ key }) => activeCommitments.filter((item) => item.date.startsWith(key)).length);
@@ -573,8 +562,7 @@
         $("#activityChart").innerHTML = months.map((month, index) => {
           const height = values[index] ? Math.max(8, Math.round(values[index] / max * 100)) : 3;
           const currentMonth = month.key === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-          const selected = month.key === activeMonthFilter;
-          return `<button class="bar-group${selected ? " selected" : ""}" type="button" data-month-key="${month.key}" aria-label="Filtrar compromisos de ${escapeHTML(month.fullLabel)}: ${values[index]}" aria-pressed="${selected}"><span class="bar-count">${values[index]}</span><span class="bar-track"><span class="bar${currentMonth ? " current" : ""}" style="height:${height}%"></span></span></button>`;
+          return `<div class="bar-group"><span class="bar-count">${values[index]}</span><div class="bar-track"><div class="bar${currentMonth ? " current" : ""}" style="height:${height}%"></div></div></div>`;
         }).join("");
         $("#activityLabels").innerHTML = months.map((month) => `<span>${escapeHTML(month.label)}</span>`).join("");
       }
@@ -618,16 +606,10 @@
         const typeFilter = $("#typeFilter").value;
         const dateOrder = $("#dateOrder").value === "desc" ? -1 : 1;
         const archiveFilter = $("#archiveFilter").value;
-        const month = activeMonthFilter ? new Date(`${activeMonthFilter}-01T12:00:00`) : null;
-        $("#listTitle").textContent = month
-          ? `Compromisos de ${new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(month)}`
-          : "Todos los compromisos";
-        $("#clearMonthFilter").hidden = !activeMonthFilter;
         const filtered = state.commitments.filter((item) =>
           (statusFilter === "todos" || getStatus(item) === statusFilter) &&
           (typeFilter === "todos" || item.typeId === typeFilter) &&
-          (archiveFilter === "todos" || Boolean(item.archived) === (archiveFilter === "archivados")) &&
-          (!activeMonthFilter || item.date.startsWith(activeMonthFilter))
+          (archiveFilter === "todos" || Boolean(item.archived) === (archiveFilter === "archivados"))
         ).sort((a, b) => dateOrder * a.date.localeCompare(b.date));
         $("#resultCount").textContent = filtered.length;
         const list = $("#commitmentList");
@@ -710,27 +692,6 @@
       $("#typeFilter").addEventListener("change", renderCommitments);
       $("#dateOrder").addEventListener("change", renderCommitments);
       $("#archiveFilter").addEventListener("change", renderCommitments);
-      $("#activityChart").addEventListener("click", (event) => {
-        const monthButton = event.target.closest("[data-month-key]");
-        if (!monthButton) return;
-        activeMonthFilter = activeMonthFilter === monthButton.dataset.monthKey ? null : monthButton.dataset.monthKey;
-        renderActivity();
-        renderCommitments();
-      });
-      $("#clearMonthFilter").addEventListener("click", () => {
-        activeMonthFilter = null;
-        renderActivity();
-        renderCommitments();
-      });
-      $("#clearAllFilters").addEventListener("click", () => {
-        $("#statusFilter").value = "todos";
-        $("#typeFilter").value = "todos";
-        $("#dateOrder").value = "asc";
-        $("#archiveFilter").value = "activos";
-        activeMonthFilter = null;
-        renderActivity();
-        renderCommitments();
-      });
       $("#commitmentVerificationRoute").addEventListener("change", updateVerificationRoute);
       $(".notes-toolbar").addEventListener("mousedown", (event) => {
         if (event.target.closest("button[data-note-command]")) event.preventDefault();
