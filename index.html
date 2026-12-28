@@ -623,10 +623,6 @@
           ? `Compromisos de ${new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(month)}`
           : "Todos los compromisos";
         $("#clearMonthFilter").hidden = !activeMonthFilter;
-        $("#clearAllFilters").disabled = statusFilter === "todos" &&
-          typeFilter === "todos" &&
-          archiveFilter === "activos" &&
-          !activeMonthFilter;
         const filtered = state.commitments.filter((item) =>
           (statusFilter === "todos" || getStatus(item) === statusFilter) &&
           (typeFilter === "todos" || item.typeId === typeFilter) &&
@@ -729,6 +725,7 @@
       $("#clearAllFilters").addEventListener("click", () => {
         $("#statusFilter").value = "todos";
         $("#typeFilter").value = "todos";
+        $("#dateOrder").value = "asc";
         $("#archiveFilter").value = "activos";
         activeMonthFilter = null;
         renderActivity();
